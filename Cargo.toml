@@ -1,0 +1,15 @@
+[package]
+name = "decyra-rhai-graph"
+version = "0.1.0"
+edition = "2021"
+description = "Graph-Funktionen fuer die Rhai-Skriptsprache (petgraph + rustworkx-core)"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+petgraph = "0.8"
+rhai = "1.27"
+rustworkx-core = "0.18"
+
+[dev-dependencies]
+serde_json = "1.0.154"
