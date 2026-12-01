@@ -129,3 +129,13 @@ cargo test
 - Clustering und Dreiecke rechnen auf der ungerichteten Sicht. Die gerichtete Variante von networkx ist nicht umgesetzt.
 - Knoten lassen sich nicht entfernen, nur Kanten.
 - Algorithmen erzeugen bei jedem Aufruf die Nachbarschaftslisten neu. Für Graphen bis zu einigen 10 000 Kanten ist das unkritisch; für sehr große Graphen sollte man ein Caching ergänzen.
+
+## Lizenzen der Abhängigkeiten
+
+Alle Laufzeit-Abhängigkeiten stehen unter Apache, MIT, BSD, ISC, Zlib oder Unicode-3.0. Ausnahmen:
+
+| Crate | Lizenz | Herkunft | Entscheidung |
+|---|---|---|---|
+| `priority-queue` 2.7.0 | LGPL-3.0-or-later OR MPL-2.0 | über rustworkx-core | Ausnahme nur für dieses Crate, unter **MPL-2.0** (Entscheidung Luca, 2026-12-01). rustworkx-core bleibt. |
+| `smartstring` 1.0.1 | MPL-2.0+ | über rhai | Kommt mit Rhai selbst |
+| `tiny-keccak` 2.0.2 | CC0-1.0 | über rhai → ahash → const-random (nur zur Build-Zeit) | Kommt mit Rhai selbst |
