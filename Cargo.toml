@@ -3,7 +3,8 @@ name = "decyra-rhai-graph"
 version = "0.1.0"
 edition = "2021"
 description = "Graph-Funktionen fuer die Rhai-Skriptsprache (petgraph + rustworkx-core)"
-license = "MIT OR Apache-2.0"
+license = "Apache-2.0"
+repository = "https://github.com/octryx-ai/decyra-rhai-graph"
 publish = false
 
 [dependencies]

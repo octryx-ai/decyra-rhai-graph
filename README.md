@@ -139,3 +139,7 @@ Alle Laufzeit-Abhängigkeiten stehen unter Apache, MIT, BSD, ISC, Zlib oder Unic
 | `priority-queue` 2.7.0 | LGPL-3.0-or-later OR MPL-2.0 | über rustworkx-core | Ausnahme nur für dieses Crate, unter **MPL-2.0** (Entscheidung Luca, 2026-12-01). rustworkx-core bleibt. |
 | `smartstring` 1.0.1 | MPL-2.0+ | über rhai | Kommt mit Rhai selbst |
 | `tiny-keccak` 2.0.2 | CC0-1.0 | über rhai → ahash → const-random (nur zur Build-Zeit) | Kommt mit Rhai selbst |
+
+## Lizenz
+
+Apache License 2.0, siehe [LICENSE](LICENSE).
