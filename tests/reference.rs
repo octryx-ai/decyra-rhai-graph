@@ -1,4 +1,4 @@
-//! Vergleich mit Referenzwerten aus networkx (tools/gen_reference.py), Toleranz 1e-6.
+//! Comparison with reference values from networkx (tools/gen_reference.py), tolerance 1e-6.
 
 use rhai::{Array, Dynamic, Engine, Map, Scope};
 use serde_json::Value;
@@ -58,11 +58,11 @@ fn eval<T: Clone + 'static>(case: &Value, expr: &str) -> T {
 fn assert_scores(case: &Value, expr: &str, key: &str) {
     let got: Map = eval(case, expr);
     let want = case[key].as_object().unwrap();
-    assert_eq!(got.len(), want.len(), "{} {key}: Anzahl", case["name"]);
+    assert_eq!(got.len(), want.len(), "{} {key}: count", case["name"]);
     for (node, w) in want {
         let g = got
             .get(node.as_str())
-            .unwrap_or_else(|| panic!("{} {key}: Knoten {node} fehlt", case["name"]));
+            .unwrap_or_else(|| panic!("{} {key}: node {node} is missing", case["name"]));
         let g = g.as_float().unwrap();
         let w = w.as_f64().unwrap();
         assert!(
@@ -179,7 +179,7 @@ fn shortest_paths_match_networkx() {
                     }
                 }
                 None => {
-                    assert!(got.is_unit(), "{} hops {a}->{b} sollte () sein", c["name"]);
+                    assert!(got.is_unit(), "{} hops {a}->{b} should be ()", c["name"]);
                     let reach: bool = eval(&c, &format!("g.path_exists({a}, {b})"));
                     assert!(!reach);
                 }

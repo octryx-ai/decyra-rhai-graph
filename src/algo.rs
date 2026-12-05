@@ -1,6 +1,6 @@
-//! Graph-Algorithmen auf dem internen Modell. Zentralitaeten ueber
-//! rustworkx-core (auf petgraph), PageRank/Clustering/Dreiecke selbst
-//! implementiert nach der Definition von networkx.
+//! Graph algorithms on the internal model. Centralities via
+//! rustworkx-core (on top of petgraph); PageRank, clustering and triangles
+//! are implemented here following the networkx definitions.
 
 use std::collections::VecDeque;
 
@@ -10,7 +10,7 @@ use rhai::FLOAT;
 
 use crate::model::{err, Graph, RhaiResult};
 
-/// Uebersetzung in einen petgraph-Graphen; Knotenindex i == NodeIndex(i).
+/// Conversion to a petgraph graph; node index i == NodeIndex(i).
 fn to_petgraph<Ty: EdgeType>(g: &Graph) -> petgraph::Graph<(), FLOAT, Ty> {
     let mut pg = petgraph::Graph::<(), FLOAT, Ty>::with_capacity(g.node_count(), g.edges.len());
     for _ in 0..g.node_count() {
@@ -22,7 +22,7 @@ fn to_petgraph<Ty: EdgeType>(g: &Graph) -> petgraph::Graph<(), FLOAT, Ty> {
     pg
 }
 
-/// BFS ueber ausgehende Kanten; liefert Distanzen in Hops (None = unerreichbar).
+/// BFS over outgoing edges; returns distances in hops (None = unreachable).
 pub fn bfs_hops(
     g: &Graph,
     start: usize,
@@ -70,13 +70,13 @@ pub fn path_from_parents(parent: &[Option<usize>], start: usize, end: usize) -> 
 fn check_non_negative(g: &Graph, what: &str) -> RhaiResult<()> {
     if let Some(w) = g.edges.values().find(|w| **w < 0.0) {
         return err(format!(
-            "{what}: negative Kantengewichte ({w}) sind fuer Dijkstra nicht erlaubt"
+            "{what}: negative edge weights ({w}) are not allowed for Dijkstra"
         ));
     }
     Ok(())
 }
 
-/// Gewichteter kuerzester Pfad (Dijkstra). Liefert (Laenge, Pfad) oder None.
+/// Weighted shortest path (Dijkstra). Returns (length, path) or None.
 pub fn dijkstra_path(g: &Graph, a: usize, b: usize) -> RhaiResult<Option<(FLOAT, Vec<usize>)>> {
     check_non_negative(g, "weighted_shortest_path")?;
     let res = if g.directed {
@@ -101,7 +101,7 @@ pub fn dijkstra_path(g: &Graph, a: usize, b: usize) -> RhaiResult<Option<(FLOAT,
     Ok(res.map(|(len, path)| (len, path.into_iter().map(|n| n.index()).collect())))
 }
 
-/// Schwache Zusammenhangskomponenten, Reihenfolge nach erstem Knoten.
+/// Weakly connected components, ordered by their first node.
 pub fn components(g: &Graph) -> Vec<Vec<usize>> {
     let n = g.node_count();
     let sets = g.undirected_neighbor_sets();
@@ -137,7 +137,7 @@ pub fn has_cycle(g: &Graph) -> bool {
     }
 }
 
-/// Dreiecke je Knoten (ungerichtete Sicht, Schleifen ignoriert) – wie networkx.triangles.
+/// Triangles per node (undirected view, self-loops ignored), like networkx.triangles.
 pub fn triangles(g: &Graph) -> Vec<usize> {
     let sets = g.undirected_neighbor_sets();
     (0..g.node_count())
@@ -156,7 +156,7 @@ pub fn triangles(g: &Graph) -> Vec<usize> {
         .collect()
 }
 
-/// Lokaler Clustering-Koeffizient (ungerichtet, ungewichtet) – wie networkx.clustering.
+/// Local clustering coefficient (undirected, unweighted), like networkx.clustering.
 pub fn clustering(g: &Graph) -> Vec<FLOAT> {
     let sets = g.undirected_neighbor_sets();
     let tri = triangles(g);
@@ -172,15 +172,15 @@ pub fn clustering(g: &Graph) -> Vec<FLOAT> {
         .collect()
 }
 
-/// PageRank wie networkx.pagerank (gewichtet, haengende Knoten gleichverteilt).
+/// PageRank like networkx.pagerank (weighted, dangling nodes distributed uniformly).
 pub fn pagerank(g: &Graph, damping: FLOAT, max_iter: usize, tol: FLOAT) -> RhaiResult<Vec<FLOAT>> {
     if !(damping > 0.0 && damping < 1.0) {
         return err(format!(
-            "pagerank: damping muss in (0, 1) liegen, ist {damping}"
+            "pagerank: damping must be in (0, 1), got {damping}"
         ));
     }
     if max_iter == 0 {
-        return err("pagerank: max_iter muss > 0 sein");
+        return err("pagerank: max_iter must be > 0");
     }
     let n = g.node_count();
     if n == 0 {
@@ -188,7 +188,7 @@ pub fn pagerank(g: &Graph, damping: FLOAT, max_iter: usize, tol: FLOAT) -> RhaiR
     }
     if let Some(w) = g.edges.values().find(|w| **w < 0.0) {
         return err(format!(
-            "pagerank: negative Kantengewichte ({w}) sind nicht erlaubt"
+            "pagerank: negative edge weights ({w}) are not allowed"
         ));
     }
     let adj = g.adjacency();
@@ -219,11 +219,11 @@ pub fn pagerank(g: &Graph, damping: FLOAT, max_iter: usize, tol: FLOAT) -> RhaiR
         }
     }
     err(format!(
-        "pagerank: keine Konvergenz nach {max_iter} Iterationen (max_iter erhoehen)"
+        "pagerank: no convergence after {max_iter} iterations (increase max_iter)"
     ))
 }
 
-/// Betweenness-Zentralitaet (ungewichtet) via rustworkx-core.
+/// Betweenness centrality (unweighted) via rustworkx-core.
 pub fn betweenness(g: &Graph, normalized: bool) -> Vec<FLOAT> {
     let res = if g.directed {
         rustworkx_core::centrality::betweenness_centrality(
@@ -243,7 +243,7 @@ pub fn betweenness(g: &Graph, normalized: bool) -> Vec<FLOAT> {
     res.into_iter().map(|v| v.unwrap_or(0.0)).collect()
 }
 
-/// Closeness-Zentralitaet (ungewichtet, Wasserman-Faust-Korrektur) via rustworkx-core.
+/// Closeness centrality (unweighted, Wasserman-Faust correction) via rustworkx-core.
 pub fn closeness(g: &Graph) -> Vec<FLOAT> {
     let res = if g.directed {
         rustworkx_core::centrality::closeness_centrality(
