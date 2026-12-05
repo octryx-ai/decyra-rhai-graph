@@ -30,8 +30,16 @@ pub fn hops(value: INT, what: &str) -> RhaiResult<usize> {
     Ok(value as usize)
 }
 
-pub fn path_exists_impl(g: &Graph, from: Dynamic, to: Dynamic, max: Option<usize>) -> RhaiResult<bool> {
-    let (Some(a), Some(b)) = (lookup(g, &from, "path_exists")?, lookup(g, &to, "path_exists")?) else {
+pub fn path_exists_impl(
+    g: &Graph,
+    from: Dynamic,
+    to: Dynamic,
+    max: Option<usize>,
+) -> RhaiResult<bool> {
+    let (Some(a), Some(b)) = (
+        lookup(g, &from, "path_exists")?,
+        lookup(g, &to, "path_exists")?,
+    ) else {
         return Ok(false);
     };
     Ok(algo::bfs_hops(g, a, max).0[b].is_some())
@@ -45,10 +53,6 @@ pub mod graph_api {
     use rhai::{Array, Dynamic, Map, FLOAT, INT};
 
     pub type Graph = crate::model::Graph;
-
-
-
-
 
     // ---------- Erzeugen ----------
 
@@ -78,7 +82,12 @@ pub mod graph_api {
         Graph::from_records(&records, from, to, None, false)
     }
     #[rhai_fn(name = "graph_from_records", return_raw)]
-    pub fn graph_from_records_w(records: Array, from: &str, to: &str, weight: &str) -> RhaiResult<Graph> {
+    pub fn graph_from_records_w(
+        records: Array,
+        from: &str,
+        to: &str,
+        weight: &str,
+    ) -> RhaiResult<Graph> {
         Graph::from_records(&records, from, to, Some(weight), false)
     }
     /// Gerichteter Graph aus Datensaetzen (Maps).
@@ -87,7 +96,12 @@ pub mod graph_api {
         Graph::from_records(&records, from, to, None, true)
     }
     #[rhai_fn(name = "digraph_from_records", return_raw)]
-    pub fn digraph_from_records_w(records: Array, from: &str, to: &str, weight: &str) -> RhaiResult<Graph> {
+    pub fn digraph_from_records_w(
+        records: Array,
+        from: &str,
+        to: &str,
+        weight: &str,
+    ) -> RhaiResult<Graph> {
         Graph::from_records(&records, from, to, Some(weight), true)
     }
 
@@ -108,7 +122,12 @@ pub mod graph_api {
         Ok(())
     }
     #[rhai_fn(name = "add_edge", return_raw)]
-    pub fn add_edge_w(g: &mut Graph, from: Dynamic, to: Dynamic, weight: Dynamic) -> RhaiResult<()> {
+    pub fn add_edge_w(
+        g: &mut Graph,
+        from: Dynamic,
+        to: Dynamic,
+        weight: Dynamic,
+    ) -> RhaiResult<()> {
         let a = Key::from_dynamic(&from, "add_edge")?;
         let b = Key::from_dynamic(&to, "add_edge")?;
         let w = weight_from_dynamic(&weight, "add_edge")?;
@@ -118,7 +137,10 @@ pub mod graph_api {
     /// Kante entfernen; true, wenn sie existierte. Knoten bleiben erhalten.
     #[rhai_fn(return_raw)]
     pub fn remove_edge(g: &mut Graph, from: Dynamic, to: Dynamic) -> RhaiResult<bool> {
-        let (Some(a), Some(b)) = (lookup(g, &from, "remove_edge")?, lookup(g, &to, "remove_edge")?) else {
+        let (Some(a), Some(b)) = (
+            lookup(g, &from, "remove_edge")?,
+            lookup(g, &to, "remove_edge")?,
+        ) else {
             return Ok(false);
         };
         let k = g.edge_key(a, b);
@@ -172,7 +194,10 @@ pub mod graph_api {
     /// Kantengewicht oder () wenn die Kante fehlt.
     #[rhai_fn(pure, return_raw)]
     pub fn edge_weight(g: &mut Graph, from: Dynamic, to: Dynamic) -> RhaiResult<Dynamic> {
-        match (lookup(g, &from, "edge_weight")?, lookup(g, &to, "edge_weight")?) {
+        match (
+            lookup(g, &from, "edge_weight")?,
+            lookup(g, &to, "edge_weight")?,
+        ) {
             (Some(a), Some(b)) => Ok(g.weight(a, b).map_or(Dynamic::UNIT, Dynamic::from_float)),
             _ => Ok(Dynamic::UNIT),
         }
@@ -180,7 +205,9 @@ pub mod graph_api {
     /// Grad: gerichtet = ein + aus; ungerichtet = Anzahl Kanten (Schleife zaehlt doppelt).
     #[rhai_fn(pure, return_raw)]
     pub fn degree(g: &mut Graph, node: Dynamic) -> RhaiResult<Dynamic> {
-        let Some(i) = lookup(g, &node, "degree")? else { return Ok(Dynamic::UNIT) };
+        let Some(i) = lookup(g, &node, "degree")? else {
+            return Ok(Dynamic::UNIT);
+        };
         let d = g
             .edges
             .keys()
@@ -193,21 +220,31 @@ pub mod graph_api {
         if !g.directed {
             return degree(g, node);
         }
-        let Some(i) = lookup(g, &node, "in_degree")? else { return Ok(Dynamic::UNIT) };
-        Ok(Dynamic::from_int(g.edges.keys().filter(|&&(_, b)| b == i).count() as INT))
+        let Some(i) = lookup(g, &node, "in_degree")? else {
+            return Ok(Dynamic::UNIT);
+        };
+        Ok(Dynamic::from_int(
+            g.edges.keys().filter(|&&(_, b)| b == i).count() as INT,
+        ))
     }
     #[rhai_fn(pure, return_raw)]
     pub fn out_degree(g: &mut Graph, node: Dynamic) -> RhaiResult<Dynamic> {
         if !g.directed {
             return degree(g, node);
         }
-        let Some(i) = lookup(g, &node, "out_degree")? else { return Ok(Dynamic::UNIT) };
-        Ok(Dynamic::from_int(g.edges.keys().filter(|&&(a, _)| a == i).count() as INT))
+        let Some(i) = lookup(g, &node, "out_degree")? else {
+            return Ok(Dynamic::UNIT);
+        };
+        Ok(Dynamic::from_int(
+            g.edges.keys().filter(|&&(a, _)| a == i).count() as INT,
+        ))
     }
     /// Nachbarn (gerichtet: Nachfolger).
     #[rhai_fn(pure, return_raw)]
     pub fn neighbors(g: &mut Graph, node: Dynamic) -> RhaiResult<Dynamic> {
-        let Some(i) = lookup(g, &node, "neighbors")? else { return Ok(Dynamic::UNIT) };
+        let Some(i) = lookup(g, &node, "neighbors")? else {
+            return Ok(Dynamic::UNIT);
+        };
         let adj = g.adjacency();
         let idx: Vec<usize> = adj.out[i].iter().map(|(v, _)| *v).collect();
         Ok(Dynamic::from_array(key_list(g, &idx)))
@@ -215,7 +252,9 @@ pub mod graph_api {
     /// Vorgaenger (gerichtet); ungerichtet identisch mit neighbors.
     #[rhai_fn(pure, return_raw)]
     pub fn predecessors(g: &mut Graph, node: Dynamic) -> RhaiResult<Dynamic> {
-        let Some(i) = lookup(g, &node, "predecessors")? else { return Ok(Dynamic::UNIT) };
+        let Some(i) = lookup(g, &node, "predecessors")? else {
+            return Ok(Dynamic::UNIT);
+        };
         let adj = g.adjacency();
         let idx: Vec<usize> = adj.inc[i].iter().map(|(v, _)| *v).collect();
         Ok(Dynamic::from_array(key_list(g, &idx)))
@@ -223,7 +262,10 @@ pub mod graph_api {
     /// Gemeinsame Nachbarn (Richtung ignoriert, ohne die beiden Knoten selbst).
     #[rhai_fn(pure, return_raw)]
     pub fn common_neighbors(g: &mut Graph, a: Dynamic, b: Dynamic) -> RhaiResult<Dynamic> {
-        let (Some(a), Some(b)) = (lookup(g, &a, "common_neighbors")?, lookup(g, &b, "common_neighbors")?) else {
+        let (Some(a), Some(b)) = (
+            lookup(g, &a, "common_neighbors")?,
+            lookup(g, &b, "common_neighbors")?,
+        ) else {
             return Ok(Dynamic::UNIT);
         };
         let sets = g.undirected_neighbor_sets();
@@ -238,9 +280,13 @@ pub mod graph_api {
     #[rhai_fn(pure, return_raw)]
     pub fn neighborhood(g: &mut Graph, node: Dynamic, k: INT) -> RhaiResult<Dynamic> {
         let k = hops(k, "neighborhood")?;
-        let Some(i) = lookup(g, &node, "neighborhood")? else { return Ok(Dynamic::UNIT) };
+        let Some(i) = lookup(g, &node, "neighborhood")? else {
+            return Ok(Dynamic::UNIT);
+        };
         let (dist, _) = algo::bfs_hops(g, i, Some(k));
-        let idx: Vec<usize> = (0..g.node_count()).filter(|&v| v != i && dist[v].is_some()).collect();
+        let idx: Vec<usize> = (0..g.node_count())
+            .filter(|&v| v != i && dist[v].is_some())
+            .collect();
         Ok(Dynamic::from_array(key_list(g, &idx)))
     }
 
@@ -252,42 +298,71 @@ pub mod graph_api {
     }
     /// Pfad mit hoechstens max_hops Kanten?
     #[rhai_fn(name = "path_exists", pure, return_raw)]
-    pub fn path_exists_hops(g: &mut Graph, from: Dynamic, to: Dynamic, max_hops: INT) -> RhaiResult<bool> {
+    pub fn path_exists_hops(
+        g: &mut Graph,
+        from: Dynamic,
+        to: Dynamic,
+        max_hops: INT,
+    ) -> RhaiResult<bool> {
         let m = hops(max_hops, "path_exists")?;
         path_exists_impl(g, from, to, Some(m))
     }
     /// Kuerzester Pfad nach Anzahl Kanten als Knotenliste, () wenn keiner existiert.
     #[rhai_fn(pure, return_raw)]
     pub fn shortest_path(g: &mut Graph, from: Dynamic, to: Dynamic) -> RhaiResult<Dynamic> {
-        let (Some(a), Some(b)) = (lookup(g, &from, "shortest_path")?, lookup(g, &to, "shortest_path")?) else {
+        let (Some(a), Some(b)) = (
+            lookup(g, &from, "shortest_path")?,
+            lookup(g, &to, "shortest_path")?,
+        ) else {
             return Ok(Dynamic::UNIT);
         };
         let (dist, parent) = algo::bfs_hops(g, a, None);
         if dist[b].is_none() {
             return Ok(Dynamic::UNIT);
         }
-        Ok(Dynamic::from_array(key_list(g, &algo::path_from_parents(&parent, a, b))))
+        Ok(Dynamic::from_array(key_list(
+            g,
+            &algo::path_from_parents(&parent, a, b),
+        )))
     }
     /// Laenge des kuerzesten Pfads in Hops, () wenn keiner existiert.
     #[rhai_fn(pure, return_raw)]
     pub fn shortest_path_length(g: &mut Graph, from: Dynamic, to: Dynamic) -> RhaiResult<Dynamic> {
-        let (Some(a), Some(b)) = (lookup(g, &from, "shortest_path_length")?, lookup(g, &to, "shortest_path_length")?) else {
+        let (Some(a), Some(b)) = (
+            lookup(g, &from, "shortest_path_length")?,
+            lookup(g, &to, "shortest_path_length")?,
+        ) else {
             return Ok(Dynamic::UNIT);
         };
         Ok(algo::bfs_hops(g, a, None).0[b].map_or(Dynamic::UNIT, |d| Dynamic::from_int(d as INT)))
     }
     /// Gewichteter kuerzester Pfad (Dijkstra) als Knotenliste.
     #[rhai_fn(pure, return_raw)]
-    pub fn weighted_shortest_path(g: &mut Graph, from: Dynamic, to: Dynamic) -> RhaiResult<Dynamic> {
-        let (Some(a), Some(b)) = (lookup(g, &from, "weighted_shortest_path")?, lookup(g, &to, "weighted_shortest_path")?) else {
+    pub fn weighted_shortest_path(
+        g: &mut Graph,
+        from: Dynamic,
+        to: Dynamic,
+    ) -> RhaiResult<Dynamic> {
+        let (Some(a), Some(b)) = (
+            lookup(g, &from, "weighted_shortest_path")?,
+            lookup(g, &to, "weighted_shortest_path")?,
+        ) else {
             return Ok(Dynamic::UNIT);
         };
-        Ok(algo::dijkstra_path(g, a, b)?.map_or(Dynamic::UNIT, |(_, p)| Dynamic::from_array(key_list(g, &p))))
+        Ok(algo::dijkstra_path(g, a, b)?
+            .map_or(Dynamic::UNIT, |(_, p)| Dynamic::from_array(key_list(g, &p))))
     }
     /// Summe der Gewichte auf dem gewichteten kuerzesten Pfad.
     #[rhai_fn(pure, return_raw)]
-    pub fn weighted_shortest_path_length(g: &mut Graph, from: Dynamic, to: Dynamic) -> RhaiResult<Dynamic> {
-        let (Some(a), Some(b)) = (lookup(g, &from, "weighted_shortest_path_length")?, lookup(g, &to, "weighted_shortest_path_length")?) else {
+    pub fn weighted_shortest_path_length(
+        g: &mut Graph,
+        from: Dynamic,
+        to: Dynamic,
+    ) -> RhaiResult<Dynamic> {
+        let (Some(a), Some(b)) = (
+            lookup(g, &from, "weighted_shortest_path_length")?,
+            lookup(g, &to, "weighted_shortest_path_length")?,
+        ) else {
             return Ok(Dynamic::UNIT);
         };
         Ok(algo::dijkstra_path(g, a, b)?.map_or(Dynamic::UNIT, |(l, _)| Dynamic::from_float(l)))
@@ -305,15 +380,26 @@ pub mod graph_api {
     }
     #[rhai_fn(pure, return_raw)]
     pub fn component_of(g: &mut Graph, node: Dynamic) -> RhaiResult<Dynamic> {
-        let Some(i) = lookup(g, &node, "component_of")? else { return Ok(Dynamic::UNIT) };
+        let Some(i) = lookup(g, &node, "component_of")? else {
+            return Ok(Dynamic::UNIT);
+        };
         let comps = algo::components(g);
-        let c = comps.iter().find(|c| c.contains(&i)).cloned().unwrap_or_default();
+        let c = comps
+            .iter()
+            .find(|c| c.contains(&i))
+            .cloned()
+            .unwrap_or_default();
         Ok(Dynamic::from_array(key_list(g, &c)))
     }
     #[rhai_fn(pure, return_raw)]
     pub fn component_size(g: &mut Graph, node: Dynamic) -> RhaiResult<Dynamic> {
-        let Some(i) = lookup(g, &node, "component_size")? else { return Ok(Dynamic::UNIT) };
-        let size = algo::components(g).iter().find(|c| c.contains(&i)).map_or(0, Vec::len);
+        let Some(i) = lookup(g, &node, "component_size")? else {
+            return Ok(Dynamic::UNIT);
+        };
+        let size = algo::components(g)
+            .iter()
+            .find(|c| c.contains(&i))
+            .map_or(0, Vec::len);
         Ok(Dynamic::from_int(size as INT))
     }
     #[rhai_fn(pure)]
@@ -328,13 +414,17 @@ pub mod graph_api {
     /// Anzahl Dreiecke, an denen der Knoten beteiligt ist.
     #[rhai_fn(name = "triangle_count", pure, return_raw)]
     pub fn triangle_count_node(g: &mut Graph, node: Dynamic) -> RhaiResult<Dynamic> {
-        let Some(i) = lookup(g, &node, "triangle_count")? else { return Ok(Dynamic::UNIT) };
+        let Some(i) = lookup(g, &node, "triangle_count")? else {
+            return Ok(Dynamic::UNIT);
+        };
         Ok(Dynamic::from_int(algo::triangles(g)[i] as INT))
     }
     /// Lokaler Clustering-Koeffizient (ungerichtete Sicht).
     #[rhai_fn(pure, return_raw)]
     pub fn clustering_coefficient(g: &mut Graph, node: Dynamic) -> RhaiResult<Dynamic> {
-        let Some(i) = lookup(g, &node, "clustering_coefficient")? else { return Ok(Dynamic::UNIT) };
+        let Some(i) = lookup(g, &node, "clustering_coefficient")? else {
+            return Ok(Dynamic::UNIT);
+        };
         Ok(Dynamic::from_float(algo::clustering(g)[i]))
     }
     /// Durchschnittlicher Clustering-Koeffizient; () bei leerem Graphen.
@@ -363,7 +453,10 @@ pub mod graph_api {
         if max_iter <= 0 {
             return err(format!("pagerank: max_iter muss > 0 sein, ist {max_iter}"));
         }
-        Ok(score_map(g, &algo::pagerank(g, damping, max_iter as usize, 1e-12)?))
+        Ok(score_map(
+            g,
+            &algo::pagerank(g, damping, max_iter as usize, 1e-12)?,
+        ))
     }
     /// Betweenness-Zentralitaet (normalisiert, ungewichtet).
     #[rhai_fn(name = "betweenness", pure)]

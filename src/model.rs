@@ -232,10 +232,7 @@ impl Graph {
         for (i, r) in records.iter().enumerate() {
             let what = format!("Datensatz {i}");
             let Some(map) = r.clone().try_cast::<Map>() else {
-                return err(format!(
-                    "{what}: erwartet Map, nicht '{}'",
-                    r.type_name()
-                ));
+                return err(format!("{what}: erwartet Map, nicht '{}'", r.type_name()));
             };
             let (Some(a), Some(b)) = (map.get(from_field), map.get(to_field)) else {
                 continue;

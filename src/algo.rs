@@ -23,7 +23,11 @@ fn to_petgraph<Ty: EdgeType>(g: &Graph) -> petgraph::Graph<(), FLOAT, Ty> {
 }
 
 /// BFS ueber ausgehende Kanten; liefert Distanzen in Hops (None = unerreichbar).
-pub fn bfs_hops(g: &Graph, start: usize, max_hops: Option<usize>) -> (Vec<Option<usize>>, Vec<Option<usize>>) {
+pub fn bfs_hops(
+    g: &Graph,
+    start: usize,
+    max_hops: Option<usize>,
+) -> (Vec<Option<usize>>, Vec<Option<usize>>) {
     let adj = g.adjacency();
     let n = g.node_count();
     let mut dist = vec![None; n];
@@ -77,10 +81,22 @@ pub fn dijkstra_path(g: &Graph, a: usize, b: usize) -> RhaiResult<Option<(FLOAT,
     check_non_negative(g, "weighted_shortest_path")?;
     let res = if g.directed {
         let pg = to_petgraph::<Directed>(g);
-        petgraph::algo::astar(&pg, NodeIndex::new(a), |n| n == NodeIndex::new(b), |e| *e.weight(), |_| 0.0)
+        petgraph::algo::astar(
+            &pg,
+            NodeIndex::new(a),
+            |n| n == NodeIndex::new(b),
+            |e| *e.weight(),
+            |_| 0.0,
+        )
     } else {
         let pg = to_petgraph::<Undirected>(g);
-        petgraph::algo::astar(&pg, NodeIndex::new(a), |n| n == NodeIndex::new(b), |e| *e.weight(), |_| 0.0)
+        petgraph::algo::astar(
+            &pg,
+            NodeIndex::new(a),
+            |n| n == NodeIndex::new(b),
+            |e| *e.weight(),
+            |_| 0.0,
+        )
     };
     Ok(res.map(|(len, path)| (len, path.into_iter().map(|n| n.index()).collect())))
 }
@@ -159,7 +175,9 @@ pub fn clustering(g: &Graph) -> Vec<FLOAT> {
 /// PageRank wie networkx.pagerank (gewichtet, haengende Knoten gleichverteilt).
 pub fn pagerank(g: &Graph, damping: FLOAT, max_iter: usize, tol: FLOAT) -> RhaiResult<Vec<FLOAT>> {
     if !(damping > 0.0 && damping < 1.0) {
-        return err(format!("pagerank: damping muss in (0, 1) liegen, ist {damping}"));
+        return err(format!(
+            "pagerank: damping muss in (0, 1) liegen, ist {damping}"
+        ));
     }
     if max_iter == 0 {
         return err("pagerank: max_iter muss > 0 sein");
@@ -169,10 +187,16 @@ pub fn pagerank(g: &Graph, damping: FLOAT, max_iter: usize, tol: FLOAT) -> RhaiR
         return Ok(Vec::new());
     }
     if let Some(w) = g.edges.values().find(|w| **w < 0.0) {
-        return err(format!("pagerank: negative Kantengewichte ({w}) sind nicht erlaubt"));
+        return err(format!(
+            "pagerank: negative Kantengewichte ({w}) sind nicht erlaubt"
+        ));
     }
     let adj = g.adjacency();
-    let out_sum: Vec<FLOAT> = adj.out.iter().map(|o| o.iter().map(|(_, w)| w).sum()).collect();
+    let out_sum: Vec<FLOAT> = adj
+        .out
+        .iter()
+        .map(|o| o.iter().map(|(_, w)| w).sum())
+        .collect();
     let nf = n as FLOAT;
     let mut x = vec![1.0 / nf; n];
     for _ in 0..max_iter {
@@ -202,9 +226,19 @@ pub fn pagerank(g: &Graph, damping: FLOAT, max_iter: usize, tol: FLOAT) -> RhaiR
 /// Betweenness-Zentralitaet (ungewichtet) via rustworkx-core.
 pub fn betweenness(g: &Graph, normalized: bool) -> Vec<FLOAT> {
     let res = if g.directed {
-        rustworkx_core::centrality::betweenness_centrality(&to_petgraph::<Directed>(g), false, normalized, usize::MAX)
+        rustworkx_core::centrality::betweenness_centrality(
+            &to_petgraph::<Directed>(g),
+            false,
+            normalized,
+            usize::MAX,
+        )
     } else {
-        rustworkx_core::centrality::betweenness_centrality(&to_petgraph::<Undirected>(g), false, normalized, usize::MAX)
+        rustworkx_core::centrality::betweenness_centrality(
+            &to_petgraph::<Undirected>(g),
+            false,
+            normalized,
+            usize::MAX,
+        )
     };
     res.into_iter().map(|v| v.unwrap_or(0.0)).collect()
 }
@@ -212,9 +246,17 @@ pub fn betweenness(g: &Graph, normalized: bool) -> Vec<FLOAT> {
 /// Closeness-Zentralitaet (ungewichtet, Wasserman-Faust-Korrektur) via rustworkx-core.
 pub fn closeness(g: &Graph) -> Vec<FLOAT> {
     let res = if g.directed {
-        rustworkx_core::centrality::closeness_centrality(&to_petgraph::<Directed>(g), true, usize::MAX)
+        rustworkx_core::centrality::closeness_centrality(
+            &to_petgraph::<Directed>(g),
+            true,
+            usize::MAX,
+        )
     } else {
-        rustworkx_core::centrality::closeness_centrality(&to_petgraph::<Undirected>(g), true, usize::MAX)
+        rustworkx_core::centrality::closeness_centrality(
+            &to_petgraph::<Undirected>(g),
+            true,
+            usize::MAX,
+        )
     };
     res.into_iter().map(|v| v.unwrap_or(0.0)).collect()
 }

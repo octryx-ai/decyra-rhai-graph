@@ -29,7 +29,11 @@ fn to_dynamic(v: &Value) -> Dynamic {
 }
 
 fn cases() -> Vec<Value> {
-    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/reference.json")).unwrap();
+    let text = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/reference.json"
+    ))
+    .unwrap();
     let v: Value = serde_json::from_str(&text).unwrap();
     v["cases"].as_array().unwrap().clone()
 }
@@ -56,10 +60,16 @@ fn assert_scores(case: &Value, expr: &str, key: &str) {
     let want = case[key].as_object().unwrap();
     assert_eq!(got.len(), want.len(), "{} {key}: Anzahl", case["name"]);
     for (node, w) in want {
-        let g = got.get(node.as_str()).unwrap_or_else(|| panic!("{} {key}: Knoten {node} fehlt", case["name"]));
+        let g = got
+            .get(node.as_str())
+            .unwrap_or_else(|| panic!("{} {key}: Knoten {node} fehlt", case["name"]));
         let g = g.as_float().unwrap();
         let w = w.as_f64().unwrap();
-        assert!((g - w).abs() < TOL, "{} {key}[{node}]: {g} != {w}", case["name"]);
+        assert!(
+            (g - w).abs() < TOL,
+            "{} {key}[{node}]: {g} != {w}",
+            case["name"]
+        );
     }
 }
 
@@ -88,21 +98,45 @@ fn closeness_matches_networkx() {
 #[test]
 fn clustering_and_triangles_match_networkx() {
     for c in cases() {
-        let clustering: Map = eval(&c, "let m = #{}; for n in g.nodes() { m[`${n}`] = g.clustering_coefficient(n); } m");
+        let clustering: Map = eval(
+            &c,
+            "let m = #{}; for n in g.nodes() { m[`${n}`] = g.clustering_coefficient(n); } m",
+        );
         let want = c["clustering"].as_object().unwrap();
         for (node, w) in want {
             let g = clustering[node.as_str()].as_float().unwrap();
-            assert!((g - w.as_f64().unwrap()).abs() < TOL, "{} clustering[{node}]", c["name"]);
+            assert!(
+                (g - w.as_f64().unwrap()).abs() < TOL,
+                "{} clustering[{node}]",
+                c["name"]
+            );
         }
         let avg: f64 = eval(&c, "g.average_clustering()");
-        assert!((avg - c["average_clustering"].as_f64().unwrap()).abs() < TOL, "{} avg clustering", c["name"]);
+        assert!(
+            (avg - c["average_clustering"].as_f64().unwrap()).abs() < TOL,
+            "{} avg clustering",
+            c["name"]
+        );
 
-        let tri: Map = eval(&c, "let m = #{}; for n in g.nodes() { m[`${n}`] = g.triangle_count(n); } m");
+        let tri: Map = eval(
+            &c,
+            "let m = #{}; for n in g.nodes() { m[`${n}`] = g.triangle_count(n); } m",
+        );
         for (node, w) in c["triangles"].as_object().unwrap() {
-            assert_eq!(tri[node.as_str()].as_int().unwrap() as f64, w.as_f64().unwrap(), "{} triangles[{node}]", c["name"]);
+            assert_eq!(
+                tri[node.as_str()].as_int().unwrap() as f64,
+                w.as_f64().unwrap(),
+                "{} triangles[{node}]",
+                c["name"]
+            );
         }
         let total: i64 = eval(&c, "g.triangle_count()");
-        assert_eq!(total, c["triangle_total"].as_i64().unwrap(), "{} triangle_total", c["name"]);
+        assert_eq!(
+            total,
+            c["triangle_total"].as_i64().unwrap(),
+            "{} triangle_total",
+            c["name"]
+        );
     }
 }
 
@@ -110,9 +144,19 @@ fn clustering_and_triangles_match_networkx() {
 fn structure_matches_networkx() {
     for c in cases() {
         let comps: i64 = eval(&c, "g.connected_components().len()");
-        assert_eq!(comps, c["component_count"].as_i64().unwrap(), "{} components", c["name"]);
+        assert_eq!(
+            comps,
+            c["component_count"].as_i64().unwrap(),
+            "{} components",
+            c["name"]
+        );
         let cyc: bool = eval(&c, "g.has_cycle()");
-        assert_eq!(cyc, c["has_cycle"].as_bool().unwrap(), "{} has_cycle", c["name"]);
+        assert_eq!(
+            cyc,
+            c["has_cycle"].as_bool().unwrap(),
+            "{} has_cycle",
+            c["name"]
+        );
     }
 }
 
@@ -145,7 +189,11 @@ fn shortest_paths_match_networkx() {
             let (a, b) = (&entry[0], &entry[1]);
             let got: Dynamic = eval(&c, &format!("g.weighted_shortest_path_length({a}, {b})"));
             match entry[2].as_f64() {
-                Some(d) => assert!((got.as_float().unwrap() - d).abs() < TOL, "{} dijkstra {a}->{b}", c["name"]),
+                Some(d) => assert!(
+                    (got.as_float().unwrap() - d).abs() < TOL,
+                    "{} dijkstra {a}->{b}",
+                    c["name"]
+                ),
                 None => assert!(got.is_unit()),
             }
         }

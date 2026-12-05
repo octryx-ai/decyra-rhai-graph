@@ -77,7 +77,9 @@ fn register_unit_fallbacks(module: &mut Module) {
                 module.set_native_fn(name, |_: (), _: Dynamic| -> R { Ok(Dynamic::UNIT) });
             }
             3 => {
-                module.set_native_fn(name, |_: (), _: Dynamic, _: Dynamic| -> R { Ok(Dynamic::UNIT) });
+                module.set_native_fn(name, |_: (), _: Dynamic, _: Dynamic| -> R {
+                    Ok(Dynamic::UNIT)
+                });
             }
             4 => {
                 module.set_native_fn(name, |_: (), _: Dynamic, _: Dynamic, _: Dynamic| -> R {

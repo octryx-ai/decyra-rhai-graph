@@ -9,7 +9,9 @@ fn engine() -> Engine {
 }
 
 fn eval<T: Clone + 'static>(script: &str) -> T {
-    engine().eval::<T>(script).unwrap_or_else(|e| panic!("{script}: {e}"))
+    engine()
+        .eval::<T>(script)
+        .unwrap_or_else(|e| panic!("{script}: {e}"))
 }
 
 fn eval_err(script: &str) -> String {
@@ -32,19 +34,30 @@ fn package_and_module_both_work() {
 
 #[test]
 fn edge_formats_and_ids() {
-    let n: i64 = eval(r#"let g = graph([[1, 2], ["a", "b", 2.5], #{from: "a", to: 1, weight: 3}]); g.node_count()"#);
+    let n: i64 = eval(
+        r#"let g = graph([[1, 2], ["a", "b", 2.5], #{from: "a", to: 1, weight: 3}]); g.node_count()"#,
+    );
     assert_eq!(n, 4);
     let w: f64 = eval(r#"let g = graph([["a", "b", 2]]); g.edge_weight("b", "a")"#);
     assert_eq!(w, 2.0);
-    assert_eq!(eval::<String>("to_string(digraph([[1,2]]))"), "DiGraph(nodes=2, edges=1)");
+    assert_eq!(
+        eval::<String>("to_string(digraph([[1,2]]))"),
+        "DiGraph(nodes=2, edges=1)"
+    );
 }
 
 #[test]
 fn repeated_edges_sum_weights() {
     let w: f64 = eval("let g = graph([[1,2,1.5],[2,1,2]]); g.edge_weight(1,2)");
     assert_eq!(w, 3.5);
-    assert_eq!(eval::<i64>("let g = graph([[1,2],[2,1]]); g.edge_count()"), 1);
-    assert_eq!(eval::<i64>("let g = digraph([[1,2],[2,1]]); g.edge_count()"), 2);
+    assert_eq!(
+        eval::<i64>("let g = graph([[1,2],[2,1]]); g.edge_count()"),
+        1
+    );
+    assert_eq!(
+        eval::<i64>("let g = digraph([[1,2],[2,1]]); g.edge_count()"),
+        2
+    );
 }
 
 #[test]
@@ -61,15 +74,20 @@ fn mutation_methods() {
     "#;
     let r: Array = eval(script);
     let r: Vec<String> = r.iter().map(|v| v.to_string()).collect();
-    assert_eq!(r, ["true", "false", "true", "false", "3", "1", "true", "false"]);
+    assert_eq!(
+        r,
+        ["true", "false", "true", "false", "3", "1", "true", "false"]
+    );
 }
 
 #[test]
 fn degrees_and_neighbors() {
-    let r: Array = eval(r#"
+    let r: Array = eval(
+        r#"
         let g = digraph([[1,2],[1,3],[3,1],[4,1]]);
         [g.degree(1), g.in_degree(1), g.out_degree(1), g.neighbors(1), g.predecessors(1)]
-    "#);
+    "#,
+    );
     assert_eq!(r[0].as_int().unwrap(), 4);
     assert_eq!(r[1].as_int().unwrap(), 2);
     assert_eq!(r[2].as_int().unwrap(), 2);
@@ -82,9 +100,15 @@ fn degrees_and_neighbors() {
 #[test]
 fn neighborhood_and_common_neighbors() {
     let n: Array = eval("let g = digraph([[1,2],[2,3],[3,4]]); g.neighborhood(1, 2)");
-    assert_eq!(n.iter().map(|v| v.as_int().unwrap()).collect::<Vec<_>>(), [2, 3]);
+    assert_eq!(
+        n.iter().map(|v| v.as_int().unwrap()).collect::<Vec<_>>(),
+        [2, 3]
+    );
     let c: Array = eval("let g = graph([[1,3],[2,3],[1,4],[2,4],[1,5]]); g.common_neighbors(1, 2)");
-    assert_eq!(c.iter().map(|v| v.as_int().unwrap()).collect::<Vec<_>>(), [3, 4]);
+    assert_eq!(
+        c.iter().map(|v| v.as_int().unwrap()).collect::<Vec<_>>(),
+        [3, 4]
+    );
 }
 
 #[test]
@@ -95,7 +119,10 @@ fn paths_directed() {
     assert!(eval::<bool>("digraph([[1,2]]).path_exists(1,1,0)"));
     let p: Array = eval("digraph([[1,2],[2,3],[1,3,10]]).weighted_shortest_path(1,3)");
     assert_eq!(p.len(), 3);
-    assert_eq!(eval::<f64>("digraph([[1,2],[2,3],[1,3,10]]).weighted_shortest_path_length(1,3)"), 2.0);
+    assert_eq!(
+        eval::<f64>("digraph([[1,2],[2,3],[1,3,10]]).weighted_shortest_path_length(1,3)"),
+        2.0
+    );
 }
 
 #[test]
@@ -149,10 +176,25 @@ fn unit_graph_returns_unit() {
 #[test]
 fn unknown_node_returns_unit_or_false() {
     let g = "let g = graph([[1,2]]);";
-    for s in ["g.degree(99)", "g.neighbors(99)", "g.shortest_path(1, 99)", "g.shortest_path_length(1,99)", "g.edge_weight(1,99)", "g.component_of(99)", "g.clustering_coefficient(99)", "g.neighborhood(99, 2)", "g.common_neighbors(1, 99)"] {
+    for s in [
+        "g.degree(99)",
+        "g.neighbors(99)",
+        "g.shortest_path(1, 99)",
+        "g.shortest_path_length(1,99)",
+        "g.edge_weight(1,99)",
+        "g.component_of(99)",
+        "g.clustering_coefficient(99)",
+        "g.neighborhood(99, 2)",
+        "g.common_neighbors(1, 99)",
+    ] {
         assert!(eval::<Dynamic>(&format!("{g} {s}")).is_unit(), "{s}");
     }
-    for s in ["g.has_node(99)", "g.has_edge(1,99)", "g.path_exists(1,99)", "g.remove_edge(1,99)"] {
+    for s in [
+        "g.has_node(99)",
+        "g.has_edge(1,99)",
+        "g.path_exists(1,99)",
+        "g.remove_edge(1,99)",
+    ] {
         assert!(!eval::<bool>(&format!("{g} {s}")), "{s}");
     }
     // kein Pfad zwischen bekannten Knoten
@@ -161,7 +203,12 @@ fn unknown_node_returns_unit_or_false() {
 
 #[test]
 fn unit_node_id_is_error() {
-    for s in ["graph([[1, ()]])", "graph([[1,2]]).degree(())", "graph([[1,2]]).add_edge((), 2)", "graph([[1,2]]).path_exists(1, ())"] {
+    for s in [
+        "graph([[1, ()]])",
+        "graph([[1,2]]).degree(())",
+        "graph([[1,2]]).add_edge((), 2)",
+        "graph([[1,2]]).path_exists(1, ())",
+    ] {
         let e = eval_err(s);
         assert!(e.contains("Knoten-ID darf nicht ()"), "{s}: {e}");
     }
