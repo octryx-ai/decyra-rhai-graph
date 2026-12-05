@@ -1,6 +1,6 @@
-"""Erzeugt Referenzwerte mit networkx fuer die Tests (tests/fixtures/reference.json).
+"""Generates reference values with networkx for the tests (tests/fixtures/reference.json).
 
-Aufruf: python tools/gen_reference.py tests/fixtures/reference.json
+Usage: python tools/gen_reference.py tests/fixtures/reference.json
 """
 import json
 import random

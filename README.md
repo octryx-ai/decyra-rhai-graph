@@ -1,113 +1,113 @@
 # decyra-rhai-graph
 
-Graph-Funktionen für die Skriptsprache [Rhai](https://rhai.rs). Die Bibliothek deckt die allgemeinen Graph-Algorithmen ab, die die Calculation Unit in ihrer Graph-Kategorie hat. Fachlogik wie Risikoweitergabe oder Anomalie-Scores ist bewusst nicht enthalten; sie gehört ins Rhai-Skript.
+Graph functions for the [Rhai](https://rhai.rs) scripting language. The library covers the general-purpose graph algorithms that the Calculation Unit offers in its graph category. Business logic such as risk propagation or anomaly scores is deliberately left out; it belongs in the Rhai script.
 
-- Grundlage: [petgraph](https://crates.io/crates/petgraph) 0.8 (Pfade, Zyklen) und [rustworkx-core](https://crates.io/crates/rustworkx-core) 0.18 (Betweenness, Closeness). rustworkx-core baut selbst auf petgraph 0.8 auf, die beiden passen also zusammen.
-- PageRank, Dreiecke und Clustering sind nach der Definition von networkx implementiert.
-- Alle Kennzahlen sind gegen networkx 3.2.1 geprüft (Toleranz 1e-6, siehe `tests/reference.rs`).
+- Built on: [petgraph](https://crates.io/crates/petgraph) 0.8 (paths, cycles) and [rustworkx-core](https://crates.io/crates/rustworkx-core) 0.18 (betweenness, closeness). rustworkx-core is itself built on petgraph 0.8, so the two fit together.
+- PageRank, triangles and clustering are implemented following the networkx definitions.
+- All metrics are checked against networkx 3.2.1 (tolerance 1e-6, see `tests/reference.rs`).
 
-## Einbinden
+## Integration
 
 ```rust
 let mut engine = rhai::Engine::new();
-decyra_rhai_graph::register(&mut engine);                // alles global registrieren
-// oder als Paket:
+decyra_rhai_graph::register(&mut engine);                // register everything globally
+// or as a package:
 use rhai::packages::Package;
 engine.register_global_module(decyra_rhai_graph::DecyraGraphPackage::new().as_shared_module());
-// oder als Modul:
+// or as a module:
 engine.register_global_module(decyra_rhai_graph::module());
 ```
 
-Neben rhai-sci (und später decyra-rhai-math) wird die Bibliothek einfach zusätzlich registriert. Es gibt keine Namenskonflikte, weil alle Funktionen hier einen `Graph` als erstes Argument erwarten.
+The library can simply be registered alongside rhai-sci (and later decyra-rhai-math). There are no name clashes, because every function here expects a `Graph` as its first argument.
 
 ```rust
 engine.register_global_module(rhai_sci::SciPackage::new().as_shared_module());
 decyra_rhai_graph::register(&mut engine);
 ```
 
-## Datenmodell
+## Data model
 
-- **Graph**: gerichtet (`digraph`) oder ungerichtet (`graph`).
-- **Knoten-IDs**: Ganzzahlen oder Texte, gemischt erlaubt. Gleitkommazahlen sind als ID nicht erlaubt.
-- **Kanten**: Gewicht als Zahl, Standard 1.0. Wird eine Kante mehrfach hinzugefügt, werden die **Gewichte addiert**. Mehrfachkanten gibt es nicht.
-- **Ergebnisse pro Knoten** (PageRank usw.) kommen als Map zurück. Die Schlüssel sind die Knoten-IDs **als Text**, also `pr["c1"]` oder `pr["42"]`.
+- **Graph**: directed (`digraph`) or undirected (`graph`).
+- **Node IDs**: integers or strings, which may be mixed. Floating-point numbers are not allowed as IDs.
+- **Edges**: numeric weight, default 1.0. If an edge is added more than once, the **weights are summed**. There are no multi-edges.
+- **Per-node results** (PageRank etc.) are returned as a map. The keys are the node IDs **as strings**, e.g. `pr["c1"]` or `pr["42"]`.
 
-## Funktionen
+## Functions
 
-Alle Funktionen funktionieren als Aufruf (`pagerank(g)`) und als Methode (`g.pagerank()`). `node` und `a`/`b` sind Knoten-IDs.
+Every function works as a call (`pagerank(g)`) and as a method (`g.pagerank()`). `node` and `a`/`b` are node IDs.
 
-### Erzeugen und Verändern
+### Construction and modification
 
-| Signatur | Ergebnis |
+| Signature | Result |
 |---|---|
-| `graph()` / `digraph()` | leerer Graph |
-| `graph(edges)` / `digraph(edges)` | Kante als `[a, b]`, `[a, b, w]` oder `#{from, to, weight}` |
-| `graph_from_records(records, from_field, to_field[, weight_field])` | ungerichtet aus Maps; Datensätze mit fehlendem oder `()`-Endpunkt werden übersprungen |
-| `digraph_from_records(records, from_field, to_field[, weight_field])` | dasselbe, gerichtet |
-| `add_node(g, node)` | `true`, wenn der Knoten neu war |
-| `add_edge(g, a, b[, w])` | legt fehlende Knoten an |
-| `remove_edge(g, a, b)` | `true`, wenn die Kante existierte; die Knoten bleiben |
+| `graph()` / `digraph()` | empty graph |
+| `graph(edges)` / `digraph(edges)` | edge as `[a, b]`, `[a, b, w]` or `#{from, to, weight}` |
+| `graph_from_records(records, from_field, to_field[, weight_field])` | undirected, from maps; records with a missing or `()` endpoint are skipped |
+| `digraph_from_records(records, from_field, to_field[, weight_field])` | the same, directed |
+| `add_node(g, node)` | `true` if the node was new |
+| `add_edge(g, a, b[, w])` | creates missing nodes |
+| `remove_edge(g, a, b)` | `true` if the edge existed; the nodes are kept |
 
-### Abfragen
+### Queries
 
-| Signatur | Ergebnis |
+| Signature | Result |
 |---|---|
 | `is_directed(g)`, `node_count(g)`, `edge_count(g)` | bool / int |
-| `nodes(g)` | Knoten in Einfügereihenfolge |
-| `edges(g)` | Array von `#{from, to, weight}` |
+| `nodes(g)` | nodes in insertion order |
+| `edges(g)` | array of `#{from, to, weight}` |
 | `has_node(g, node)`, `has_edge(g, a, b)` | bool |
-| `edge_weight(g, a, b)` | float oder `()` |
-| `degree(g, node)` | gerichtet: ein + aus; ungerichtet: Schleife zählt doppelt (wie networkx) |
-| `in_degree(g, node)`, `out_degree(g, node)` | ungerichtet = `degree` |
-| `neighbors(g, node)` | gerichtet: Nachfolger |
-| `predecessors(g, node)` | gerichtet: Vorgänger |
-| `common_neighbors(g, a, b)` | gemeinsame Nachbarn, Richtung ignoriert |
-| `neighborhood(g, node, k)` | alle Knoten innerhalb von k Hops, ohne Startknoten |
+| `edge_weight(g, a, b)` | float or `()` |
+| `degree(g, node)` | directed: in + out; undirected: a self-loop counts twice (like networkx) |
+| `in_degree(g, node)`, `out_degree(g, node)` | undirected = `degree` |
+| `neighbors(g, node)` | directed: successors |
+| `predecessors(g, node)` | directed: predecessors |
+| `common_neighbors(g, a, b)` | common neighbours, direction ignored |
+| `neighborhood(g, node, k)` | all nodes within k hops, excluding the start node |
 
-### Pfade
+### Paths
 
-| Signatur | Ergebnis |
+| Signature | Result |
 |---|---|
 | `path_exists(g, a, b[, max_hops])` | bool |
-| `shortest_path(g, a, b)` | Knotenliste (nach Anzahl Kanten) oder `()` |
-| `shortest_path_length(g, a, b)` | Hops (int) oder `()` |
-| `weighted_shortest_path(g, a, b)` | Knotenliste (Dijkstra) oder `()` |
-| `weighted_shortest_path_length(g, a, b)` | Summe der Gewichte oder `()`; negative Gewichte führen zu einem Fehler |
+| `shortest_path(g, a, b)` | node list (by number of edges) or `()` |
+| `shortest_path_length(g, a, b)` | hops (int) or `()` |
+| `weighted_shortest_path(g, a, b)` | node list (Dijkstra) or `()` |
+| `weighted_shortest_path_length(g, a, b)` | sum of the weights or `()`; negative weights cause an error |
 
-Gerichtete Graphen folgen der Kantenrichtung.
+Directed graphs follow the edge direction.
 
-### Struktur
+### Structure
 
-| Signatur | Ergebnis |
+| Signature | Result |
 |---|---|
-| `connected_components(g)` | Array von Knotenlisten; gerichtet: schwach zusammenhängend |
-| `component_of(g, node)`, `component_size(g, node)` | Komponente des Knotens / deren Größe |
-| `has_cycle(g)` | gerichtet: gerichteter Zyklus; ungerichtet: Zyklus oder Schleife |
-| `triangle_count(g)` / `triangle_count(g, node)` | Anzahl Dreiecke gesamt / am Knoten (ungerichtete Sicht) |
-| `clustering_coefficient(g, node)` | lokaler Koeffizient (ungerichtete Sicht, ungewichtet) |
-| `average_clustering(g)` | Durchschnitt oder `()` bei leerem Graphen |
+| `connected_components(g)` | array of node lists; directed: weakly connected |
+| `component_of(g, node)`, `component_size(g, node)` | the node's component / its size |
+| `has_cycle(g)` | directed: directed cycle; undirected: cycle or self-loop |
+| `triangle_count(g)` / `triangle_count(g, node)` | number of triangles in total / at the node (undirected view) |
+| `clustering_coefficient(g, node)` | local coefficient (undirected view, unweighted) |
+| `average_clustering(g)` | average, or `()` for an empty graph |
 
-### Zentralität (Map Knoten → Wert)
+### Centrality (map node → value)
 
-| Signatur | Ergebnis |
+| Signature | Result |
 |---|---|
-| `pagerank(g[, damping[, max_iter]])` | gewichtet, damping Standard 0.85, max_iter Standard 1000; Fehler bei fehlender Konvergenz |
-| `betweenness(g[, normalized])` | ungewichtet, Standard normalisiert |
-| `closeness(g)` | ungewichtet, mit Wasserman-Faust-Korrektur; gerichtet über eingehende Pfade (wie networkx) |
+| `pagerank(g[, damping[, max_iter]])` | weighted, damping default 0.85, max_iter default 1000; error if it does not converge |
+| `betweenness(g[, normalized])` | unweighted, normalised by default |
+| `closeness(g)` | unweighted, with Wasserman-Faust correction; directed graphs use incoming paths (like networkx) |
 
-## Null-Regel
+## Null rule
 
-| Situation | Verhalten |
+| Situation | Behaviour |
 |---|---|
-| `()` statt Graph (auch bei `graph(())`, `graph_from_records((), …)`) | Ergebnis ist `()` |
-| `()` als Knoten-ID | Fehler: „Knoten-ID darf nicht () sein“ |
-| Unbekannter Knoten | `()`; bei Existenzprüfungen (`has_node`, `has_edge`, `path_exists`, `remove_edge`) `false` |
-| Kein Pfad zwischen bekannten Knoten | `()` |
-| Ungültiger Parameter (damping außerhalb von (0, 1), negative Hops, negatives Gewicht bei Dijkstra oder PageRank, falscher Typ) | Fehler mit Meldung |
+| `()` instead of a graph (also for `graph(())`, `graph_from_records((), …)`) | result is `()` |
+| `()` as node ID | error: "node ID must not be ()" |
+| Unknown node | `()`; for existence checks (`has_node`, `has_edge`, `path_exists`, `remove_edge`) `false` |
+| No path between known nodes | `()` |
+| Invalid parameter (damping outside (0, 1), negative hops, negative weight for Dijkstra or PageRank, wrong type) | error with message |
 
-Mit dem Rhai-Operator `??` lässt sich ein Ersatzwert setzen: `g.shortest_path_length(a, b) ?? -1`.
+The Rhai operator `??` can be used to set a fallback value: `g.shortest_path_length(a, b) ?? -1`.
 
-## Beispiel
+## Example
 
 ```sh
 cargo run --example run -- examples/fraud_ring.rhai
@@ -119,27 +119,27 @@ cargo run --example run -- examples/fraud_ring.rhai
 cargo test
 ```
 
-- `tests/behavior.rs`: Schnittstelle, Null-Regel, Fehlerfälle.
-- `tests/reference.rs`: PageRank, Betweenness, Closeness, Clustering, Dreiecke, Komponenten, Zyklen, Hops und Dijkstra im Vergleich zu networkx auf vier Graphen (Karate-Club, zufälliger gerichteter Graph, gewichteter ungerichteter und gewichteter gerichteter Graph).
-- Die Referenzwerte neu erzeugen (Python mit networkx): `python tools/gen_reference.py tests/fixtures/reference.json`
+- `tests/behavior.rs`: interface, null rule, error cases.
+- `tests/reference.rs`: PageRank, betweenness, closeness, clustering, triangles, components, cycles, hops and Dijkstra compared with networkx on four graphs (karate club, random directed graph, weighted undirected and weighted directed graph).
+- To regenerate the reference values (Python with networkx): `python tools/gen_reference.py tests/fixtures/reference.json`
 
-## Grenzen
+## Limitations
 
-- Betweenness und Closeness sind ungewichtet. Gewichtete Varianten bietet rustworkx-core, sie sind aber noch nicht angebunden.
-- Clustering und Dreiecke rechnen auf der ungerichteten Sicht. Die gerichtete Variante von networkx ist nicht umgesetzt.
-- Knoten lassen sich nicht entfernen, nur Kanten.
-- Algorithmen erzeugen bei jedem Aufruf die Nachbarschaftslisten neu. Für Graphen bis zu einigen 10 000 Kanten ist das unkritisch; für sehr große Graphen sollte man ein Caching ergänzen.
+- Betweenness and closeness are unweighted. rustworkx-core offers weighted variants, but they are not wired up yet.
+- Clustering and triangles are computed on the undirected view. The directed variant from networkx is not implemented.
+- Nodes cannot be removed, only edges.
+- Algorithms rebuild the adjacency lists on every call. For graphs of up to a few tens of thousands of edges this is not a problem; for very large graphs, caching should be added.
 
-## Lizenzen der Abhängigkeiten
+## Dependency licenses
 
-Alle Laufzeit-Abhängigkeiten stehen unter Apache, MIT, BSD, ISC, Zlib oder Unicode-3.0. Ausnahmen:
+All runtime dependencies are licensed under Apache, MIT, BSD, ISC, Zlib or Unicode-3.0. Exceptions:
 
-| Crate | Lizenz | Herkunft | Entscheidung |
+| Crate | License | Pulled in by | Decision |
 |---|---|---|---|
-| `priority-queue` 2.7.0 | LGPL-3.0-or-later OR MPL-2.0 | über rustworkx-core | Ausnahme nur für dieses Crate, unter **MPL-2.0** (Entscheidung Luca, 2026-12-01). rustworkx-core bleibt. |
-| `smartstring` 1.0.1 | MPL-2.0+ | über rhai | Kommt mit Rhai selbst |
-| `tiny-keccak` 2.0.2 | CC0-1.0 | über rhai → ahash → const-random (nur zur Build-Zeit) | Kommt mit Rhai selbst |
+| `priority-queue` 2.7.0 | LGPL-3.0-or-later OR MPL-2.0 | via rustworkx-core | Exception for this crate only, under **MPL-2.0** (decision by Luca, 2026-12-01). rustworkx-core stays. |
+| `smartstring` 1.0.1 | MPL-2.0+ | via rhai | Comes with Rhai itself |
+| `tiny-keccak` 2.0.2 | CC0-1.0 | via rhai → ahash → const-random (build time only) | Comes with Rhai itself |
 
-## Lizenz
+## License
 
-Apache License 2.0, siehe [LICENSE](LICENSE).
+Apache License 2.0, see [LICENSE](LICENSE).

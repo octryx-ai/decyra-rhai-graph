@@ -1,4 +1,4 @@
-//! Graph-Datenmodell: Knoten-IDs, Kanten, Umwandlung aus und nach Rhai-Werten.
+//! Graph data model: node IDs, edges, conversion from and to Rhai values.
 
 use std::collections::{BTreeMap, HashMap};
 use std::fmt;
@@ -11,7 +11,7 @@ pub fn err<T>(msg: impl Into<String>) -> RhaiResult<T> {
     Err(msg.into().into())
 }
 
-/// Knoten-ID: Ganzzahl oder Text, so wie sie im Rhai-Skript angegeben wurde.
+/// Node ID: integer or string, exactly as given in the Rhai script.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Key {
     Int(INT),
@@ -21,9 +21,7 @@ pub enum Key {
 impl Key {
     pub fn from_dynamic(value: &Dynamic, what: &str) -> RhaiResult<Key> {
         if value.is_unit() {
-            return err(format!(
-                "{what}: Knoten-ID darf nicht () sein (fehlender Wert)"
-            ));
+            return err(format!("{what}: node ID must not be () (missing value)"));
         }
         if let Ok(i) = value.as_int() {
             return Ok(Key::Int(i));
@@ -35,7 +33,7 @@ impl Key {
             return Ok(Key::Str(c.to_string()));
         }
         err(format!(
-            "{what}: Knoten-ID muss Ganzzahl oder Text sein, nicht '{}'",
+            "{what}: node ID must be an integer or a string, not '{}'",
             value.type_name()
         ))
     }
@@ -63,31 +61,31 @@ pub fn weight_from_dynamic(value: &Dynamic, what: &str) -> RhaiResult<FLOAT> {
     } else if let Ok(i) = value.as_int() {
         i as FLOAT
     } else if value.is_unit() {
-        return err(format!("{what}: Kantengewicht darf nicht () sein"));
+        return err(format!("{what}: edge weight must not be ()"));
     } else {
         return err(format!(
-            "{what}: Kantengewicht muss eine Zahl sein, nicht '{}'",
+            "{what}: edge weight must be a number, not '{}'",
             value.type_name()
         ));
     };
     if !w.is_finite() {
-        return err(format!("{what}: Kantengewicht muss endlich sein, ist {w}"));
+        return err(format!("{what}: edge weight must be finite, got {w}"));
     }
     Ok(w)
 }
 
-/// Einfacher Graph (keine Mehrfachkanten). Wird eine Kante mehrfach
-/// hinzugefuegt, werden die Gewichte addiert.
+/// Simple graph (no multi-edges). If an edge is added more than once,
+/// the weights are summed.
 #[derive(Clone, Debug, Default)]
 pub struct Graph {
     pub directed: bool,
     pub keys: Vec<Key>,
     pub index: HashMap<Key, usize>,
-    /// Ungerichtet: Schluessel normalisiert als (min, max).
+    /// Undirected: key normalised as (min, max).
     pub edges: BTreeMap<(usize, usize), FLOAT>,
 }
 
-/// Nachbarschaftslisten (ausgehend, eingehend) mit Gewichten.
+/// Adjacency lists (outgoing, incoming) with weights.
 pub struct Adjacency {
     pub out: Vec<Vec<(usize, FLOAT)>>,
     pub inc: Vec<Vec<(usize, FLOAT)>>,
@@ -153,7 +151,7 @@ impl Graph {
         Adjacency { out, inc }
     }
 
-    /// Ungerichtete Sicht ohne Schleifen: Nachbarmengen (sortiert, eindeutig).
+    /// Undirected view without self-loops: neighbour sets (sorted, deduplicated).
     pub fn undirected_neighbor_sets(&self) -> Vec<Vec<usize>> {
         let n = self.node_count();
         let mut sets = vec![Vec::new(); n];
@@ -170,13 +168,13 @@ impl Graph {
         sets
     }
 
-    /// Kante aus Rhai: [von, nach], [von, nach, gewicht] oder #{from, to, weight}.
+    /// Edge from Rhai: [from, to], [from, to, weight] or #{from, to, weight}.
     pub fn add_edge_dynamic(&mut self, edge: &Dynamic, pos: usize) -> RhaiResult<()> {
-        let what = format!("Kante {pos}");
+        let what = format!("edge {pos}");
         if let Some(arr) = edge.clone().try_cast::<Array>() {
             if arr.len() < 2 || arr.len() > 3 {
                 return err(format!(
-                    "{what}: erwartet [von, nach] oder [von, nach, gewicht], hat {} Elemente",
+                    "{what}: expected [from, to] or [from, to, weight], got {} elements",
                     arr.len()
                 ));
             }
@@ -192,10 +190,10 @@ impl Graph {
         if let Some(map) = edge.clone().try_cast::<Map>() {
             let a = map
                 .get("from")
-                .ok_or_else(|| format!("{what}: Feld 'from' fehlt"))?;
+                .ok_or_else(|| format!("{what}: field 'from' is missing"))?;
             let b = map
                 .get("to")
-                .ok_or_else(|| format!("{what}: Feld 'to' fehlt"))?;
+                .ok_or_else(|| format!("{what}: field 'to' is missing"))?;
             let a = Key::from_dynamic(a, &what)?;
             let b = Key::from_dynamic(b, &what)?;
             let w = match map.get("weight") {
@@ -206,7 +204,7 @@ impl Graph {
             return Ok(());
         }
         err(format!(
-            "{what}: erwartet Array oder Map, nicht '{}'",
+            "{what}: expected array or map, not '{}'",
             edge.type_name()
         ))
     }
@@ -219,8 +217,8 @@ impl Graph {
         Ok(g)
     }
 
-    /// Graph aus Datensaetzen. Datensaetze, in denen von/nach fehlen oder () sind,
-    /// werden uebersprungen (fehlende Daten erzeugen keine Kante).
+    /// Graph from records. Records whose from/to field is missing or () are
+    /// skipped (missing data creates no edge).
     pub fn from_records(
         records: &Array,
         from_field: &str,
@@ -230,9 +228,9 @@ impl Graph {
     ) -> RhaiResult<Graph> {
         let mut g = Graph::new(directed);
         for (i, r) in records.iter().enumerate() {
-            let what = format!("Datensatz {i}");
+            let what = format!("record {i}");
             let Some(map) = r.clone().try_cast::<Map>() else {
-                return err(format!("{what}: erwartet Map, nicht '{}'", r.type_name()));
+                return err(format!("{what}: expected map, not '{}'", r.type_name()));
             };
             let (Some(a), Some(b)) = (map.get(from_field), map.get(to_field)) else {
                 continue;

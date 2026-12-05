@@ -1,4 +1,4 @@
-//! decyra-rhai-graph: Graph-Funktionen fuer Rhai auf Basis von petgraph und rustworkx-core.
+//! decyra-rhai-graph: graph functions for Rhai, built on petgraph and rustworkx-core.
 //!
 //! ```
 //! let mut engine = rhai::Engine::new();
@@ -15,9 +15,9 @@ pub use model::Graph;
 
 use rhai::{def_package, exported_module, Dynamic, Engine, Module, Shared};
 
-/// Name und Stelligkeit aller Funktionen, deren erstes Argument ein Graph ist.
-/// Fuer diese wird eine Variante mit `()` als erstem Argument registriert,
-/// die `()` zurueckgibt (Null-Regel: fehlender Graph → fehlendes Ergebnis).
+/// Name and arity of every function whose first argument is a graph.
+/// For each of them a variant taking `()` as the first argument is registered
+/// that returns `()` (null rule: missing graph → missing result).
 const GRAPH_FUNCTIONS: &[(&str, usize)] = &[
     ("graph", 1),
     ("digraph", 1),
@@ -86,7 +86,7 @@ fn register_unit_fallbacks(module: &mut Module) {
                     Ok(Dynamic::UNIT)
                 });
             }
-            _ => unreachable!("Stelligkeit {arity} nicht vorgesehen"),
+            _ => unreachable!("arity {arity} not supported"),
         }
     }
 }
@@ -97,13 +97,13 @@ fn build(module: &mut Module) {
 }
 
 def_package! {
-    /// Rhai-Paket mit allen Graph-Funktionen (`engine.register_global_module(DecyraGraphPackage::new().as_shared_module())`).
+    /// Rhai package with all graph functions (`engine.register_global_module(DecyraGraphPackage::new().as_shared_module())`).
     pub DecyraGraphPackage(module) {
         build(module);
     }
 }
 
-/// Modul mit allen Graph-Funktionen.
+/// Module with all graph functions.
 pub fn module() -> Shared<Module> {
     let mut m = Module::new();
     build(&mut m);
@@ -111,7 +111,7 @@ pub fn module() -> Shared<Module> {
     m.into()
 }
 
-/// Registriert alle Graph-Funktionen global in der Engine.
+/// Registers all graph functions globally in the engine.
 pub fn register(engine: &mut Engine) {
     engine.register_global_module(module());
 }

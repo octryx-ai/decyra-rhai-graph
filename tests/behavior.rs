@@ -1,4 +1,4 @@
-//! Verhalten der Rhai-Schnittstelle: Null-Regel, unbekannte Knoten, Fehler, Methoden-Syntax.
+//! Behaviour of the Rhai interface: null rule, unknown nodes, errors, method syntax.
 
 use rhai::{Array, Dynamic, Engine, Map};
 
@@ -16,7 +16,7 @@ fn eval<T: Clone + 'static>(script: &str) -> T {
 
 fn eval_err(script: &str) -> String {
     match engine().eval::<Dynamic>(script) {
-        Ok(v) => panic!("{script}: Fehler erwartet, bekam {v:?}"),
+        Ok(v) => panic!("{script}: expected an error, got {v:?}"),
         Err(e) => e.to_string(),
     }
 }
@@ -93,7 +93,7 @@ fn degrees_and_neighbors() {
     assert_eq!(r[2].as_int().unwrap(), 2);
     assert_eq!(r[3].clone().cast::<Array>().len(), 2);
     assert_eq!(r[4].clone().cast::<Array>().len(), 2);
-    // ungerichtet: Schleife zaehlt doppelt (wie networkx)
+    // undirected: a self-loop counts twice (like networkx)
     assert_eq!(eval::<i64>("graph([[1,1],[1,2]]).degree(1)"), 3);
 }
 
@@ -169,7 +169,7 @@ fn unit_graph_returns_unit() {
         "graph(())",
         "graph_from_records((), \"a\", \"b\")",
     ] {
-        assert!(eval::<Dynamic>(s).is_unit(), "{s} sollte () liefern");
+        assert!(eval::<Dynamic>(s).is_unit(), "{s} should return ()");
     }
 }
 
@@ -197,7 +197,7 @@ fn unknown_node_returns_unit_or_false() {
     ] {
         assert!(!eval::<bool>(&format!("{g} {s}")), "{s}");
     }
-    // kein Pfad zwischen bekannten Knoten
+    // no path between known nodes
     assert!(eval::<Dynamic>("let g = graph([[1,2],[3,4]]); g.shortest_path(1,3)").is_unit());
 }
 
@@ -210,7 +210,7 @@ fn unit_node_id_is_error() {
         "graph([[1,2]]).path_exists(1, ())",
     ] {
         let e = eval_err(s);
-        assert!(e.contains("Knoten-ID darf nicht ()"), "{s}: {e}");
+        assert!(e.contains("node ID must not be ()"), "{s}: {e}");
     }
 }
 
@@ -219,11 +219,11 @@ fn invalid_parameters_are_errors() {
     assert!(eval_err("graph([[1,2]]).pagerank(1.0)").contains("damping"));
     assert!(eval_err("graph([[1,2]]).pagerank(0.0)").contains("damping"));
     assert!(eval_err("graph([[1,2]]).pagerank(0.85, 0)").contains("max_iter"));
-    assert!(eval_err("graph([[1,2]]).neighborhood(1, -1)").contains("Hops"));
+    assert!(eval_err("graph([[1,2]]).neighborhood(1, -1)").contains("hops"));
     assert!(eval_err("digraph([[1,2,-1]]).weighted_shortest_path(1,2)").contains("negative"));
-    assert!(eval_err("graph([[1.5, 2]])").contains("Ganzzahl oder Text"));
-    assert!(eval_err("graph([[1, 2, \"x\"]])").contains("Zahl"));
-    assert!(eval_err("graph([[1]])").contains("Elemente"));
+    assert!(eval_err("graph([[1.5, 2]])").contains("an integer or a string"));
+    assert!(eval_err("graph([[1, 2, \"x\"]])").contains("must be a number"));
+    assert!(eval_err("graph([[1]])").contains("elements"));
 }
 
 #[test]
